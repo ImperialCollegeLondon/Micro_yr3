@@ -15,9 +15,10 @@ setup:
 	; ******* My data and where to put it in RAM *
 myTable:
 	db	'T','h','i','s',' ','i','s',' ','j','u','s','t'
-	db	' ','s','o','m','e',' ','d','a','t','a'
+	db	' ','s','o','m','e',' ','d','a','t', 0x80
 	myArray EQU 0x400	; Address in RAM for data
 	counter EQU 0x10	; Address of counter variable
+	FL EQU 0x11
 	align	2		; ensure alignment of subsequent instructions 
 	; ******* Main programme *********************
 start:	
@@ -30,12 +31,32 @@ start:
 	movwf	TBLPTRL, A	; load low byte to TBLPTRL
 	movlw	22		; 22 bytes to read
 	movwf 	counter, A	; our counter register
+	movlw   0x00
+	movwf TRISC
+	
+	movwf TRISD
+	movlw   0xAA
+	movwf	PORTD
+	
+	
 loop:
         tblrd*+			; move one byte from PM to TABLAT, increment TBLPRT
+	movff	TABLAT, PORTC
 	movff	TABLAT, POSTINC0	; move read data from TABLAT to (FSR0), increment FSR0	
-	decfsz	counter, A	; count down to zero
-	bra	loop		; keep going until finished
+	; count down to zero
+	call	d1
+	call	delay
+	decfsz	counter, F; keep going until finished
+	bra	loop
+	goto 0
 	
-	goto	0
-
-	end	main
+d1 : 
+	movlw 0xFF
+	movwf FL
+	return
+delay:
+first:	decfsz FL, F
+        bra first 
+        return
+       
+	end	main    

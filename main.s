@@ -19,6 +19,7 @@ myTable:
 	myArray EQU 0x400	; Address in RAM for data
 	counter EQU 0x10	; Address of counter variable
 	FL EQU 0x11
+	FLB EQU 0x20
 	align	2		; ensure alignment of subsequent instructions 
 	; ******* Main programme *********************
 start:	
@@ -53,10 +54,23 @@ loop:
 d1 : 
 	movlw 0xFF
 	movwf FL
+	
+	movlw 0xFF
+	movwf FLB
+	
+	
 	return
 delay:
 first:	decfsz FL, F
-        bra first 
+        bra second
+	
         return
-       
+
+second: 
+	decfsz FLB, F
+        bra second
+	movlw 0xFF
+	movwf FLB
+        bra first
+
 	end	main    

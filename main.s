@@ -19,74 +19,55 @@ psect code, abs
 org 0x100
 
 ; ---------------------------
-; Setup: Flash config
+; Setup
 ; ---------------------------
 setup:
-    bcf CFGS       ; point to Flash program memory
-    bsf EEPGD      ; access Flash program memory
-    goto start
-
-; ---------------------------
-; Main program
-; ---------------------------
-start:
-    ; Initialize RAM variables
-    movlw 0x00
-    movwf vals
+    bcf CFGS           ; point to Flash program memory
+    bsf EEPGD          ; access Flash program memory
+    
+    ; Initialize variables
+    clrf vals
     movlw 0xFF
     movwf vals2
 
-    ; Set PORT directions
-    movlw 0x00
-    movwf TRISC
-    movwf TRISD
+    ; Configure PORT directions (all output)
+    clrf TRISC
+    clrf TRISD
 
-    ; Initial PORTD pattern
-    movlw 0x00
-    movwf PORTD
+    clrf PORTD         ; start at 0
+    goto loop_up
 
-loop_1:
+
+
+; Count up 0x00 ? 0xFF
+loop_up:
     movff vals, PORTD
     call d1
     call delay
-    call delay
-    call delay
-    call delay
-    call delay
-    call delay
-    call delay
-    call delay
-    
-    incf vals, F
-    movlw 0xFF
-    subwf vals, W, A
-    btfsc CARRY
-    clrf vals
-    bra loop_2
 
-loop_2:
-    movff vals2, PORTD
-    call d1
-    
-    call delay
-    call delay
-    call delay
-    call delay
-    call delay
-    call delay
-    call delay
-    call delay
-    
-    decf vals2, F
-    movlw 0x00
-    subwf vals2, W
-    btfsc CARRY
+    incf vals, F
+    bnz loop_up        ; if not zero, keep counting up
+
+    ; When vals overflows from FF ? 00, set vals2 = FF and go down
     movlw 0xFF
     movwf vals2
-    bra loop_1
+    goto loop_down
+
+; Count down 0xFF ? 0x00
+loop_down:
+    movff vals2, PORTD
+    call d1
+    call delay
+
+    decf vals2, F
+    bnz loop_down      ; if not zero, keep counting down
+
+    ; When vals2 reaches 00, go back up
+    goto loop_up
+
 
 ; ---------------------------
-; Subroutine: set FL and FLB for delay
+; Subroutine: Set delay counters
 ; ---------------------------
 d1:
     movlw 0xFF
@@ -108,7 +89,7 @@ second:
     decfsz FLB, F
     bra second
     movlw 0xFF
-    movwf FLB 
+    movwf FLB
     bra first
 
-end
+    end

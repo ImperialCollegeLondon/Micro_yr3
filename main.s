@@ -29,22 +29,43 @@ setup:
     clrf vals
     movlw 0xFF
     movwf vals2
-
+    
+    
+    call SPI_MASTERInit
+    
+    
     ; Configure PORT directions (all output)
-    clrf TRISC
-    clrf TRISD
-
-    clrf PORTD         ; start at 0
+    ; start at 0
     goto loop_up
 
 
 
 ; Count up 0x00 ? 0xFF
 loop_up:
-    movff vals, PORTD
+    call SPI_MasterTransmit_1
+    call SENT
+
     call d1
     call delay
-
+    call d1
+    call delay
+    call d1
+    call delay
+    call d1
+    call delay
+    call d1
+    call delay
+    
+    call d1
+    call delay
+    call d1
+    call delay
+    call d1
+    call delay
+    call d1
+    call delay
+    call d1
+    call delay
     incf vals, F
     bnz loop_up        ; if not zero, keep counting up
 
@@ -55,10 +76,32 @@ loop_up:
 
 ; Count down 0xFF ? 0x00
 loop_down:
-    movff vals2, PORTD
+ 
+    call SPI_MasterTransmit_2
+    call SENT
     call d1
     call delay
-
+    call d1
+    call delay
+    call d1
+    call delay
+    call d1
+    call delay
+    call d1
+    call delay
+    
+    call d1
+    call delay
+    call d1
+    call delay
+    call d1
+    call delay
+    call d1
+    call delay
+    call d1
+    call delay
+    
+    
     decf vals2, F
     bnz loop_down      ; if not zero, keep counting down
 
@@ -92,4 +135,57 @@ second:
     movwf FLB
     bra first
 
+    
+    
+    
+    
+    
+    
+    
+SPI_MASTERInit:
+    bcf CKE2
+
+    clrf SSP2CON1, A ; clear whole register first
+
+    bsf  CKP2 ; clock idle high (bit 4)
+    bsf SSPM21 ; set SSPM1 (bit 1)
+    bsf  SSPEN2 ; enable module (bit 5)
+
+
+    bcf TRISD, 4,A ;SDO2
+
+    bcf TRISD, 6,A ;SCK2
+
+    return
+
+SPI_MasterTransmit_1:
+    movff vals, SSP2BUF,A
+    return
+SPI_MasterTransmit_2:
+    movff vals2 ,SSP2BUF,A
+    return
+SENT:
+    btfss PIR2,5
+    bra SENT
+    bcf PIR2,5
+    return
+    
+ 
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     end
+
+    
+  
+    
